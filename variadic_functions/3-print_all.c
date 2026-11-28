@@ -9,7 +9,7 @@
 void print_all(const char * const format, ...)
 {
 	va_list args;
-	int i, printed, valid;
+	int i, printed;
 	char c;
 	int num;
 	double f;
@@ -21,8 +21,6 @@ void print_all(const char * const format, ...)
 
 	while (format != NULL && format[i] != '\0')
 	{
-		valid = 1;
-
 		switch (format[i])
 		{
 		case 'c':
@@ -38,34 +36,29 @@ void print_all(const char * const format, ...)
 			str = va_arg(args, char *);
 			break;
 		default:
-			valid = 0;
+			i++;
+			continue;
 		}
 
-		if (valid)
+		if (printed)
+			printf(", ");
+
+		switch (format[i])
 		{
-			if (printed)
-				printf(", ");
-
-			switch (format[i])
-			{
-			case 'c':
-				printf("%c", c);
-				break;
-			case 'i':
-				printf("%d", num);
-				break;
-			case 'f':
-				printf("%f", f);
-				break;
-			case 's':
-				if (str == NULL)
-					printf("(nil)");
-				else
-					printf("%s", str);
-				break;
-			}
-			printed = 1;
+		case 'c':
+			printf("%c", c);
+			break;
+		case 'i':
+			printf("%d", num);
+			break;
+		case 'f':
+			printf("%f", f);
+			break;
+		case 's':
+			(str == NULL && printf("(nil)")) || printf("%s", str);
+			break;
 		}
+		printed = 1;
 		i++;
 	}
 
