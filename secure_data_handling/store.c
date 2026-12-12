@@ -18,22 +18,37 @@ static node_t *node_create(session_t *s)
 	return n;
 }
 
+/*
+ * Takes ownership of s: it is either linked into the store or destroyed.
+ * The caller must not use or free s after a failed call.
+ */
 int store_add(store_t *st, session_t *s)
 {
 	node_t *n, *cur;
 
-	if (!st || !s || !s->id)
+	if (!s)
 		return 0;
+
+	if (!st || !s->id) {
+		session_destroy(s);
+		return 0;
+	}
 
 	cur = st->head;
 	while (cur) {
-		if (cur->sess && cur->sess->id && strcmp(cur->sess->id, s->id) == 0)
+		/* already stored: the store still owns it, do not free */
+		if (cur->sess == s)
 			return 0;
+		if (cur->sess && cur->sess->id && strcmp(cur->sess->id, s->id) == 0) {
+			session_destroy(s);
+			return 0;
+		}
 		cur = cur->next;
 	}
 
 	n = node_create(s);
 	if (!n) {
+		session_destroy(s);
 		return 0;
 	}
 
@@ -62,6 +77,9 @@ int store_delete(store_t *st, const char *id, session_t **out)
 {
 	node_t *cur, *prev;
 
+	if (out)
+		*out = NULL;
+
 	if (!st || !id)
 		return 0;
 
@@ -75,10 +93,11 @@ int store_delete(store_t *st, const char *id, session_t **out)
 			else
 				st->head = cur->next;
 
+			/* with out, ownership moves to the caller */
 			if (out)
 				*out = cur->sess;
-
-			session_destroy(cur->sess);
+			else
+				session_destroy(cur->sess);
 			free(cur);
 			return 1;
 		}
